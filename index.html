@@ -3,277 +3,461 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Tebak Skor Live & Pasaran Bola</title>
+  <title>Tebak Skor Live • Sportsbook Simulator v3</title>
   <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+    .odds-btn.active {
+      background-color: #10b981 !important;
+      color: #020617 !important;
+      border-color: #10b981 !important;
+    }
+    .odds-btn.active .odd-sub { color: #064e3b !important; }
+    .odds-btn.active .odd-val { color: #020617 !important; }
+  </style>
 </head>
-<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
-  <div class="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
-    <!-- Header -->
-    <header class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-      <div>
-        <h1 class="text-2xl font-bold text-emerald-400 tracking-tight">Tebak Skor Live</h1>
-        <p class="text-xs text-slate-400">Terhubung ke Football-Data.org • Rating dihitung dari klasemen asli</p>
-      </div>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans pb-28">
+  <!-- Top Bar -->
+  <header class="sticky top-0 z-30 bg-slate-900/95 backdrop-blur border-b border-slate-800">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <select id="leagueSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
-          <option value="PL">Premier League (Inggris)</option>
-          <option value="PD">La Liga (Spanyol)</option>
-          <option value="SA">Serie A (Italia)</option>
-          <option value="BL1">Bundesliga (Jerman)</option>
-          <option value="FL1">Ligue 1 (Prancis)</option>
-          <option value="CL">UEFA Champions League</option>
+        <div class="w-8 h-8 rounded-lg bg-emerald-500 flex items-center justify-center font-black text-slate-950 text-sm">TS</div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold text-white leading-tight">Tebak Skor Live</h1>
+          <p class="text-[10px] text-emerald-400 font-medium uppercase tracking-wider">Full Simulator • Virtual Points Only</p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 flex-wrap">
+        <div class="bg-slate-950 border border-slate-800 rounded-lg px-2.5 py-1 text-right">
+          <p class="text-[9px] text-slate-400 uppercase">Poin Virtual</p>
+          <p class="text-xs font-bold text-emerald-400">1,000 Pts</p>
+        </div>
+        <select id="leagueSelect" class="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-slate-100 focus:outline-none focus:border-emerald-500 max-w-[170px] sm:max-w-none">
+          <optgroup label="Liga Top Eropa">
+            <option value="PL">Premier League (Inggris)</option>
+            <option value="PD">La Liga (Spanyol)</option>
+            <option value="SA">Serie A (Italia)</option>
+            <option value="BL1">Bundesliga (Jerman)</option>
+            <option value="FL1">Ligue 1 (Prancis)</option>
+            <option value="DED">Eredivisie (Belanda)</option>
+            <option value="PPL">Primeira Liga (Portugal)</option>
+            <option value="ELC">Championship (Inggris Div. 2)</option>
+          </optgroup>
+          <optgroup label="Antar Klub & Dunia">
+            <option value="CL">UEFA Champions League</option>
+            <option value="BSA">Série A (Brasil)</option>
+            <option value="CLI">Copa Libertadores</option>
+            <option value="WC">FIFA World Cup</option>
+            <option value="EC">UEFA Euro Championship</option>
+          </optgroup>
         </select>
-        <button id="loadBtn" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm transition">
-          Muat Data
+        <button id="loadBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-3.5 py-1.5 rounded-lg text-xs transition">
+          Muat
         </button>
       </div>
-    </header>
+    </div>
+  </header>
 
-    <!-- Status -->
+  <main class="max-w-5xl mx-auto px-3 sm:px-4 py-4 space-y-4">
     <div id="statusBox" class="hidden text-xs px-3 py-2 rounded-lg border"></div>
 
-    <!-- Pilih Jadwal Laga Live -->
-    <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
-      <h2 class="text-sm font-semibold text-slate-200">1. Pilih Jadwal Pertandingan Mendatang</h2>
-      <div id="matchesList" class="grid gap-2 max-h-60 overflow-y-auto pr-1 text-sm">
-        <p class="text-slate-500 text-xs">Klik "Muat Data" untuk menarik jadwal & klasemen terbaru dari API.</p>
-      </div>
-    </section>
-
-    <!-- Parameter & Tantangan -->
-    <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-4">
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <div class="space-y-1">
-          <label class="text-xs text-slate-400">Tim Kandang (Home)</label>
-          <input id="homeName" type="text" placeholder="Nama Tim Home" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <div class="flex justify-between text-xs text-slate-400 pt-1">
-            <span>Rating (Live/Manual):</span>
-            <span id="homeRatingVal" class="text-emerald-400 font-bold">75</span>
-          </div>
-          <input id="homeRating" type="range" min="40" max="99" value="75" class="w-full accent-emerald-500" />
-        </div>
-        <div class="space-y-1">
-          <label class="text-xs text-slate-400">Tim Tandang (Away)</label>
-          <input id="awayName" type="text" placeholder="Nama Tim Away" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
-          <div class="flex justify-between text-xs text-slate-400 pt-1">
-            <span>Rating (Live/Manual):</span>
-            <span id="awayRatingVal" class="text-emerald-400 font-bold">75</span>
-          </div>
-          <input id="awayRating" type="range" min="40" max="99" value="75" class="w-full accent-emerald-500" />
-        </div>
+    <div class="bg-slate-900 border border-slate-800 rounded-xl overflow-hidden">
+      <div class="px-4 py-2.5 bg-slate-800/70 border-b border-slate-800 flex items-center justify-between gap-2">
+        <span class="text-xs font-bold text-slate-200 uppercase tracking-wider">Pasaran Simulasi Lengkap</span>
+        <span class="text-[10px] text-slate-400">Klik odds → Slip • Klik "+ Pasaran Lain" untuk O/U, DC, Skor</span>
       </div>
 
-      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+      <div id="matchesContainer" class="divide-y divide-slate-800/80">
+        <div class="p-8 text-center text-slate-500 text-xs">
+          Pilih liga di atas lalu klik <span class="text-emerald-400 font-semibold">Muat</span> untuk menampilkan jadwal & seluruh pasaran simulasi.
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <!-- Floating Bet Slip Bar -->
+  <div id="slipBar" class="fixed bottom-0 inset-x-0 z-40 bg-slate-900 border-t border-emerald-500/50 shadow-2xl transition-transform translate-y-full">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+      <button id="toggleSlipBtn" class="flex items-center gap-2 text-left">
+        <span id="slipCount" class="bg-emerald-500 text-slate-950 text-xs font-black w-6 h-6 rounded-full flex items-center justify-center">0</span>
         <div>
-          <label class="text-xs text-slate-400">Hadiah (Menang)</label>
-          <input id="rewardInput" type="text" value="Dapat Makan" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mt-1" />
+          <p class="text-xs font-bold text-white leading-tight">Slip Tantangan (<span id="slipType">Single</span>)</p>
+          <p class="text-[11px] text-emerald-400 font-semibold">Total Odds: <span id="slipTotalOdds">1.00</span>x</p>
         </div>
-        <div>
-          <label class="text-xs text-slate-400">Hukuman (Kalah)</label>
-          <input id="punishInput" type="text" value="Lari ke Belakang" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mt-1" />
-        </div>
-      </div>
-
-      <button id="predictBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-lg text-sm transition">
-        Generate Analisis & Pasaran Bola
       </button>
-    </section>
-
-    <!-- Hasil Prediksi -->
-    <section id="resultSection" class="hidden bg-slate-900 border border-emerald-500/40 rounded-xl p-5 space-y-4">
-      <div class="text-center space-y-1">
-        <p id="resTitle" class="text-xs uppercase tracking-wider text-slate-400"></p>
-        <div id="resScore" class="text-4xl font-extrabold text-emerald-400 tracking-widest">0 - 0</div>
-        <p id="resNote" class="text-xs text-slate-400"></p>
-      </div>
-
-      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-          <p class="text-slate-400">1X2 Terbaik</p>
-          <p id="res1X2" class="font-bold text-slate-100 mt-0.5">-</p>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-          <p class="text-slate-400">Double Chance</p>
-          <p id="resDC" class="font-bold text-slate-100 mt-0.5">-</p>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-          <p class="text-slate-400">Over/Under 2.5</p>
-          <p id="resOU" class="font-bold text-slate-100 mt-0.5">-</p>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-          <p class="text-slate-400">BTTS</p>
-          <p id="resBTTS" class="font-bold text-slate-100 mt-0.5">-</p>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-          <p class="text-slate-400">Asian Handicap</p>
-          <p id="resHDP" class="font-bold text-slate-100 mt-0.5">-</p>
-        </div>
-        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
-          <p class="text-slate-400">Tantangan</p>
-          <p id="resBet" class="font-bold text-emerald-400 mt-0.5">-</p>
-        </div>
-      </div>
-
-      <button id="copyBtn" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium py-2 rounded-lg text-xs transition">
-        Salin Ringkasan ke WhatsApp
+      <button id="openSlipModalBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold px-4 py-2 rounded-lg text-xs transition">
+        Buka Slip
       </button>
-    </section>
+    </div>
+  </div>
+
+  <!-- Slip Modal -->
+  <div id="slipModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-slate-900 border border-slate-700 w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl overflow-hidden max-h-[85vh] flex flex-col">
+      <div class="px-4 py-3 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-sm font-bold text-white">Slip Simulasi & Tantangan</h3>
+        <button id="closeSlipBtn" class="text-slate-400 hover:text-white text-sm font-bold px-2">✕</button>
+      </div>
+
+      <div id="slipItems" class="p-4 space-y-2 overflow-y-auto flex-1 text-xs"></div>
+
+      <div class="p-4 bg-slate-950 border-t border-slate-800 space-y-3 text-xs">
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-[10px] text-slate-400">Taruhan Poin Virtual</label>
+            <input id="stakePoints" type="number" value="100" min="10" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mt-1 text-white" />
+          </div>
+          <div>
+            <label class="text-[10px] text-slate-400">Tantangan (Menang / Kalah)</label>
+            <input id="stakeText" type="text" value="Dapat Makan / Lari" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs mt-1 text-white" />
+          </div>
+        </div>
+
+        <div class="flex justify-between text-xs pt-1 border-t border-slate-800">
+          <span class="text-slate-400">Total Odds Parlay</span>
+          <span id="modalTotalOdds" class="font-bold text-emerald-400">1.00</span>
+        </div>
+        <div class="flex justify-between text-xs">
+          <span class="text-slate-400">Estimasi Kembali (Virtual)</span>
+          <span id="modalPayout" class="font-bold text-white">100 Pts</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2">
+          <button id="clearSlipBtn" class="bg-slate-800 hover:bg-slate-700 text-slate-200 font-semibold py-2 rounded-lg transition">
+            Hapus Semua
+          </button>
+          <button id="copySlipBtn" class="bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2 rounded-lg transition">
+            Salin ke WhatsApp
+          </button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <script>
     let standingsMap = {};
+    let betSlip = [];
 
     const statusBox = document.getElementById('statusBox');
-    const matchesList = document.getElementById('matchesList');
-    const homeName = document.getElementById('homeName');
-    const awayName = document.getElementById('awayName');
-    const homeRating = document.getElementById('homeRating');
-    const awayRating = document.getElementById('awayRating');
-    const homeRatingVal = document.getElementById('homeRatingVal');
-    const awayRatingVal = document.getElementById('awayRatingVal');
-
-    homeRating.oninput = () => homeRatingVal.textContent = homeRating.value;
-    awayRating.oninput = () => awayRatingVal.textContent = awayRating.value;
+    const matchesContainer = document.getElementById('matchesContainer');
+    const slipBar = document.getElementById('slipBar');
+    const slipModal = document.getElementById('slipModal');
 
     function showStatus(msg, isError = false) {
       statusBox.textContent = msg;
       statusBox.className = `text-xs px-3 py-2 rounded-lg border ${
-        isError ? 'bg-red-950/60 border-red-800 text-red-300' : 'bg-emerald-950/50 border-emerald-800 text-emerald-300'
+        isError ? 'bg-red-950/60 border-red-800 text-red-300' : 'bg-emerald-950/40 border-emerald-800 text-emerald-300'
       }`;
     }
 
-    // Hitung rating 50-95 berdasarkan PPG (Points Per Game) & selisih gol klasemen
     function calcTeamRating(entry) {
       if (!entry || !entry.playedGames) return 75;
-      const ppg = entry.points / entry.playedGames; // 0..3
+      const ppg = entry.points / entry.playedGames;
       const gdPerGame = entry.goalDifference / entry.playedGames;
-      const raw = 58 + (ppg * 10) + (gdPerGame * 3);
-      return Math.max(45, Math.min(96, Math.round(raw)));
+      return Math.max(50, Math.min(96, Math.round(58 + ppg * 10 + gdPerGame * 3)));
     }
+
+    function probToOdd(prob) {
+      const margin = 1.06;
+      const fair = Math.max(0.03, Math.min(0.95, prob));
+      return Math.max(1.05, (margin / fair) * 0.92).toFixed(2);
+    }
+
+    function factorial(n) {
+      return n <= 1 ? 1 : n * factorial(n - 1);
+    }
+
+    function poissonP(k, lambda) {
+      return (Math.pow(lambda, k) * Math.exp(-lambda)) / factorial(k);
+    }
+
+    function computeMarkets(rH, rA) {
+      const lambdaH = Math.max(0.45, 1.40 + (rH + 3 - rA) * 0.045);
+      const lambdaA = Math.max(0.35, 1.10 + (rA - (rH + 3)) * 0.045);
+
+      let pHome = 0, pDraw = 0, pAway = 0;
+      let pO15 = 0, pO25 = 0, pO35 = 0, pBTTS = 0, pOdd = 0;
+      const scoreProbs = [];
+
+      for (let h = 0; h <= 6; h++) {
+        for (let a = 0; a <= 6; a++) {
+          const p = poissonP(h, lambdaH) * poissonP(a, lambdaA);
+          const total = h + a;
+          if (h > a) pHome += p;
+          else if (h === a) pDraw += p;
+          else pAway += p;
+
+          if (total >= 2) pO15 += p;
+          if (total >= 3) pO25 += p;
+          if (total >= 4) pO35 += p;
+          if (h > 0 && a > 0) pBTTS += p;
+          if (total % 2 === 1) pOdd += p;
+
+          if (h <= 4 && a <= 4) scoreProbs.push({ score: `${h}-${a}`, p });
+        }
+      }
+
+      scoreProbs.sort((x, y) => y.p - x.p);
+      const topScores = scoreProbs.slice(0, 3).map(s => ({ score: s.score, odd: probToOdd(s.p) }));
+
+      const diff = (rH + 3 - rA) / 10;
+      let hdpHome = '0', hdpAway = '0';
+      if (diff >= 1.1) { hdpHome = '-1.0'; hdpAway = '+1.0'; }
+      else if (diff >= 0.4) { hdpHome = '-0.5'; hdpAway = '+0.5'; }
+      else if (diff <= -1.1) { hdpHome = '+1.0'; hdpAway = '-1.0'; }
+      else if (diff <= -0.4) { hdpHome = '+0.5'; hdpAway = '-0.5'; }
+
+      return {
+        lambdaH: lambdaH.toFixed(2),
+        lambdaA: lambdaA.toFixed(2),
+        odd1: probToOdd(pHome),
+        oddX: probToOdd(pDraw),
+        odd2: probToOdd(pAway),
+        odd1X: probToOdd(pHome + pDraw),
+        odd12: probToOdd(pHome + pAway),
+        oddX2: probToOdd(pDraw + pAway),
+        oddO15: probToOdd(pO15), oddU15: probToOdd(1 - pO15),
+        oddO25: probToOdd(pO25), oddU25: probToOdd(1 - pO25),
+        oddO35: probToOdd(pO35), oddU35: probToOdd(1 - pO35),
+        oddBTTSY: probToOdd(pBTTS), oddBTTSN: probToOdd(1 - pBTTS),
+        oddOdd: probToOdd(pOdd), oddEven: probToOdd(1 - pOdd),
+        hdpHome, hdpAway,
+        oddHdpH: probToOdd(Math.max(0.15, pHome / (pHome + pAway))),
+        oddHdpA: probToOdd(Math.max(0.15, pAway / (pHome + pAway))),
+        topScores
+      };
+    }
+
+    function togglePick(item) {
+      const idx = betSlip.findIndex(x => x.id === item.id);
+      if (idx >= 0) {
+        betSlip.splice(idx, 1);
+      } else {
+        betSlip = betSlip.filter(x => !(x.matchId === item.matchId && x.market === item.market));
+        betSlip.push(item);
+      }
+      renderSlip();
+    }
+
+    function renderSlip() {
+      const count = betSlip.length;
+      document.getElementById('slipCount').textContent = count;
+      document.getElementById('slipType').textContent = count > 1 ? 'Mix Parlay' : 'Single';
+
+      let totalOdd = 1;
+      betSlip.forEach(i => totalOdd *= parseFloat(i.odd));
+      document.getElementById('slipTotalOdds').textContent = count ? totalOdd.toFixed(2) : '1.00';
+      document.getElementById('modalTotalOdds').textContent = count ? totalOdd.toFixed(2) : '1.00';
+
+      const stake = Number(document.getElementById('stakePoints').value) || 0;
+      document.getElementById('modalPayout').textContent = count ? `${Math.round(stake * totalOdd).toLocaleString('id-ID')} Pts` : '0 Pts';
+
+      if (count > 0) slipBar.classList.remove('translate-y-full');
+      else {
+        slipBar.classList.add('translate-y-full');
+        slipModal.classList.add('hidden');
+      }
+
+      document.querySelectorAll('.odds-btn').forEach(btn => {
+        btn.classList.toggle('active', betSlip.some(x => x.id === btn.dataset.pickId));
+      });
+
+      const itemsEl = document.getElementById('slipItems');
+      itemsEl.innerHTML = betSlip.map(i => `
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5 flex justify-between items-center">
+          <div>
+            <p class="text-[10px] text-slate-400">${i.matchLabel}</p>
+            <p class="font-bold text-white">${i.market}: <span class="text-emerald-400">${i.pick}</span></p>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="font-black text-emerald-400">${i.odd}</span>
+            <button onclick="removePick('${i.id}')" class="text-slate-500 hover:text-red-400 font-bold">✕</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    window.removePick = (id) => {
+      betSlip = betSlip.filter(x => x.id !== id);
+      renderSlip();
+    };
+
+    window.toggleExtra = (matchId) => {
+      const el = document.getElementById(`extra-${matchId}`);
+      const btn = document.getElementById(`extra-btn-${matchId}`);
+      if (!el) return;
+      el.classList.toggle('hidden');
+      btn.textContent = el.classList.contains('hidden') ? '+ Pasaran Lain' : '− Tutup';
+    };
+
+    document.getElementById('stakePoints').oninput = renderSlip;
+    document.getElementById('openSlipModalBtn').onclick = () => slipModal.classList.remove('hidden');
+    document.getElementById('toggleSlipBtn').onclick = () => slipModal.classList.remove('hidden');
+    document.getElementById('closeSlipBtn').onclick = () => slipModal.classList.add('hidden');
+    document.getElementById('clearSlipBtn').onclick = () => { betSlip = []; renderSlip(); };
+
+    document.getElementById('copySlipBtn').onclick = () => {
+      const stake = document.getElementById('stakePoints').value;
+      const challenge = document.getElementById('stakeText').value;
+      const totalOdd = document.getElementById('modalTotalOdds').textContent;
+      const payout = document.getElementById('modalPayout').textContent;
+      const lines = betSlip.map((i, idx) => `${idx + 1}. ${i.matchLabel}\n   → ${i.market}: *${i.pick}* @ ${i.odd}`).join('\n');
+      const text = `⚽ *SLIP TEBAK SKOR (${betSlip.length > 1 ? 'MIX PARLAY' : 'SINGLE'})*\n\n${lines}\n\nTotal Odds: *${totalOdd}x*\nPoin Virtual: ${stake} Pts → Estimasi: ${payout}\nTantangan: *${challenge}*`;
+      navigator.clipboard.writeText(text);
+      alert('Slip tantangan disalin! Siap paste ke WhatsApp.');
+    };
 
     document.getElementById('loadBtn').onclick = async () => {
       const code = document.getElementById('leagueSelect').value;
       showStatus(`Memuat klasemen & jadwal ${code}...`);
-      matchesList.innerHTML = '<p class="text-slate-400 text-xs">Mengambil data...</p>';
+      matchesContainer.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Mengambil data live dari API...</div>';
 
       try {
         const [stRes, mtRes] = await Promise.all([
           fetch(`/api/football?endpoint=competitions/${code}/standings`),
           fetch(`/api/football?endpoint=competitions/${code}/matches&status=SCHEDULED`)
         ]);
+        if (!mtRes.ok) throw new Error(`Gagal memuat jadwal (${mtRes.status}).`);
 
-        if (!stRes.ok || !mtRes.ok) throw new Error('Gagal menarik data dari proxy API.');
-        const stData = await stRes.json();
+        const stData = stRes.ok ? await stRes.json() : {};
         const mtData = await mtRes.json();
 
         standingsMap = {};
-        const table = stData.standings?.[0]?.table || [];
-        table.forEach(row => {
+        (stData.standings?.[0]?.table || []).forEach(row => {
           standingsMap[row.team.id] = {
             rating: calcTeamRating(row),
-            form: row.form || '-',
             pos: row.position,
             pts: row.points
           };
         });
 
-        const matches = (mtData.matches || []).slice(0, 15);
-        if (matches.length === 0) {
-          matchesList.innerHTML = '<p class="text-slate-400 text-xs">Tidak ada jadwal terjadwal saat ini.</p>';
-          showStatus('Klasemen dimuat, tapi belum ada jadwal SCHEDULED untuk liga ini.');
+        const matches = (mtData.matches || []).slice(0, 20);
+        if (!matches.length) {
+          matchesContainer.innerHTML = '<div class="p-8 text-center text-slate-400 text-xs">Belum ada jadwal SCHEDULED saat ini untuk kompetisi ini.</div>';
+          showStatus(`Tidak ada jadwal terjadwal untuk ${code}.`);
           return;
         }
 
-        matchesList.innerHTML = '';
-        matches.forEach(m => {
+        matchesContainer.innerHTML = matches.map(m => {
+          const hName = m.homeTeam.shortName || m.homeTeam.name;
+          const aName = m.awayTeam.shortName || m.awayTeam.name;
+          const hInfo = standingsMap[m.homeTeam.id] || { rating: 75, pos: '-' };
+          const aInfo = standingsMap[m.awayTeam.id] || { rating: 75, pos: '-' };
+          const mk = computeMarkets(hInfo.rating, aInfo.rating);
           const dt = new Date(m.utcDate).toLocaleString('id-ID', {
             day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
           });
-          const btn = document.createElement('button');
-          btn.className = 'w-full text-left bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg p-2.5 flex justify-between items-center transition';
-          btn.innerHTML = `
-            <div>
-              <span class="font-semibold text-slate-100">${m.homeTeam.shortName || m.homeTeam.name}</span>
-              <span class="text-slate-500 mx-1">vs</span>
-              <span class="font-semibold text-slate-100">${m.awayTeam.shortName || m.awayTeam.name}</span>
-            </div>
-            <span class="text-xs text-slate-400">${dt}</span>
-          `;
-          btn.onclick = () => {
-            homeName.value = m.homeTeam.shortName || m.homeTeam.name;
-            awayName.value = m.awayTeam.shortName || m.awayTeam.name;
-            const hInfo = standingsMap[m.homeTeam.id];
-            const aInfo = standingsMap[m.awayTeam.id];
-            homeRating.value = hInfo ? hInfo.rating : 75;
-            awayRating.value = aInfo ? aInfo.rating : 75;
-            homeRatingVal.textContent = homeRating.value;
-            awayRatingVal.textContent = awayRating.value;
-            showStatus(`Dipilih: ${homeName.value} (Pos #${hInfo?.pos || '-'}, Rating ${homeRating.value}) vs ${awayName.value} (Pos #${aInfo?.pos || '-'}, Rating ${awayRating.value})`);
+          const label = `${hName} vs ${aName}`;
+
+          const mkBtn = (market, pick, odd) => {
+            const id = `${m.id}_${market}_${pick}`.replace(/[^a-zA-Z0-9_-]/g, '');
+            const payload = JSON.stringify({ id, matchId: m.id, matchLabel: label, market, pick, odd }).replace(/'/g, "&#39;");
+            return `<button data-pick-id="${id}" onclick='togglePick(${payload})' class="odds-btn w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-md py-1.5 px-1 text-center transition">
+              <div class="odd-sub text-[9px] text-slate-400 leading-none truncate">${pick}</div>
+              <div class="odd-val text-xs font-bold text-emerald-400 mt-0.5">${odd}</div>
+            </button>`;
           };
-          matchesList.appendChild(btn);
-        });
 
-        showStatus(`Berhasil memuat ${matches.length} pertandingan mendatang dari ${code}.`);
+          return `
+            <div class="p-3 sm:p-4 hover:bg-slate-800/30 transition space-y-2.5">
+              <!-- Match Header -->
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-2 min-w-0">
+                  <span class="text-[10px] font-semibold text-slate-400 bg-slate-950 border border-slate-800 px-1.5 py-0.5 rounded">${dt}</span>
+                  <span class="text-[10px] text-slate-500">xG ${mk.lambdaH} - ${mk.lambdaA}</span>
+                </div>
+                <button id="extra-btn-${m.id}" onclick="toggleExtra(${m.id})" class="text-[10px] font-semibold text-emerald-400 hover:text-emerald-300 bg-emerald-950/40 border border-emerald-800/60 px-2 py-0.5 rounded transition">
+                  + Pasaran Lain
+                </button>
+              </div>
+
+              <!-- Teams -->
+              <div class="grid grid-cols-2 gap-2 text-xs font-bold text-white">
+                <div class="flex items-center gap-2 truncate">
+                  ${m.homeTeam.crest ? `<img src="${m.homeTeam.crest}" class="w-5 h-5 object-contain shrink-0" />` : ''}
+                  <span class="truncate">${hName}</span>
+                  <span class="text-[10px] font-normal text-slate-400">#${hInfo.pos}</span>
+                </div>
+                <div class="flex items-center gap-2 truncate justify-end">
+                  <span class="text-[10px] font-normal text-slate-400">#${aInfo.pos}</span>
+                  <span class="truncate">${aName}</span>
+                  ${m.awayTeam.crest ? `<img src="${m.awayTeam.crest}" class="w-5 h-5 object-contain shrink-0" />` : ''}
+                </div>
+              </div>
+
+              <!-- Main Odds Grid (1X2, O/U 2.5, BTTS) -->
+              <div class="grid grid-cols-3 sm:grid-cols-7 gap-1.5">
+                ${mkBtn('1X2', '1', mk.odd1)}
+                ${mkBtn('1X2', 'X', mk.oddX)}
+                ${mkBtn('1X2', '2', mk.odd2)}
+                ${mkBtn('O/U 2.5', 'O 2.5', mk.oddO25)}
+                ${mkBtn('O/U 2.5', 'U 2.5', mk.oddU25)}
+                ${mkBtn('BTTS', 'Yes', mk.oddBTTSY)}
+                ${mkBtn('BTTS', 'No', mk.oddBTTSN)}
+              </div>
+
+              <!-- Extra Markets (Collapsed by default) -->
+              <div id="extra-${m.id}" class="hidden pt-2.5 mt-2 border-t border-slate-800/80 space-y-2.5 text-[10px]">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div>
+                    <p class="text-slate-400 mb-1 font-semibold">Double Chance</p>
+                    <div class="grid grid-cols-3 gap-1.5">
+                      ${mkBtn('Double Chance', '1X', mk.odd1X)}
+                      ${mkBtn('Double Chance', '12', mk.odd12)}
+                      ${mkBtn('Double Chance', 'X2', mk.oddX2)}
+                    </div>
+                  </div>
+                  <div>
+                    <p class="text-slate-400 mb-1 font-semibold">Asian Handicap (HDP)</p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      ${mkBtn('HDP', `${hName} ${mk.hdpHome}`, mk.oddHdpH)}
+                      ${mkBtn('HDP', `${aName} ${mk.hdpAway}`, mk.oddHdpA)}
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  <div>
+                    <p class="text-slate-400 mb-1 font-semibold">Over/Under 1.5</p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      ${mkBtn('O/U 1.5', 'O 1.5', mk.oddO15)}
+                      ${mkBtn('O/U 1.5', 'U 1.5', mk.oddU15)}
+                    </div>
+                  </div>
+                  <div>
+                    <p class="text-slate-400 mb-1 font-semibold">Over/Under 3.5</p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      ${mkBtn('O/U 3.5', 'O 3.5', mk.oddO35)}
+                      ${mkBtn('O/U 3.5', 'U 3.5', mk.oddU35)}
+                    </div>
+                  </div>
+                  <div class="col-span-2 sm:col-span-1">
+                    <p class="text-slate-400 mb-1 font-semibold">Odd / Even (Total Gol)</p>
+                    <div class="grid grid-cols-2 gap-1.5">
+                      ${mkBtn('Odd/Even', 'Ganjil', mk.oddOdd)}
+                      ${mkBtn('Odd/Even', 'Genap', mk.oddEven)}
+                    </div>
+                  </div>
+                </div>
+
+                <div>
+                  <p class="text-slate-400 mb-1 font-semibold">Top 3 Tebak Skor (Correct Score)</p>
+                  <div class="grid grid-cols-3 gap-1.5">
+                    ${mk.topScores.map(s => mkBtn('Correct Score', s.score, s.odd)).join('')}
+                  </div>
+                </div>
+              </div>
+            </div>
+          `;
+        }).join('');
+
+        showStatus(`Menampilkan ${matches.length} pertandingan dari ${code}. Klik "+ Pasaran Lain" untuk lihat semua bursa.`);
       } catch (err) {
-        showStatus(`Error: ${err.message}. Pastikan sudah deploy di Vercel & set FOOTBALL_DATA_API_KEY.`, true);
+        showStatus(`Error: ${err.message}`, true);
       }
-    };
-
-    function poisson(lambda) {
-      let L = Math.exp(-lambda), p = 1.0, k = 0;
-      do { k++; p *= Math.random(); } while (p > L);
-      return k - 1;
-    }
-
-    let lastSummary = '';
-
-    document.getElementById('predictBtn').onclick = () => {
-      const h = homeName.value.trim() || 'Tim A';
-      const a = awayName.value.trim() || 'Tim B';
-      const rH = Number(homeRating.value) + 3; // Home advantage
-      const rA = Number(awayRating.value);
-
-      const lambdaH = Math.max(0.4, 1.35 + (rH - rA) * 0.045);
-      const lambdaA = Math.max(0.3, 1.15 + (rA - rH) * 0.045);
-
-      const gH = Math.min(5, poisson(lambdaH));
-      const gA = Math.min(5, poisson(lambdaA));
-      const total = gH + gA;
-
-      const pick1X2 = gH > gA ? `1 (${h})` : gH < gA ? `2 (${a})` : 'X (Seri)';
-      const pickDC = rH >= rA + 3 ? '1X' : rA >= rH + 3 ? 'X2' : '12';
-      const pickOU = total >= 3 ? 'Over 2.5' : 'Under 2.5';
-      const pickBTTS = gH > 0 && gA > 0 ? 'Yes' : 'No';
-      const diff = (rH - rA) / 10;
-      const hdp = diff >= 1.2 ? `${h} -1.0` : diff >= 0.4 ? `${h} -0.5` : diff <= -1.2 ? `${a} -1.0` : diff <= -0.4 ? `${a} -0.5` : '0 (DNB)';
-
-      const reward = document.getElementById('rewardInput').value;
-      const punish = document.getElementById('punishInput').value;
-
-      document.getElementById('resTitle').textContent = `${h} vs ${a}`;
-      document.getElementById('resScore').textContent = `${gH} - ${gA}`;
-      document.getElementById('resNote').textContent = `xG Simulasi: ${lambdaH.toFixed(2)} - ${lambdaA.toFixed(2)}`;
-      document.getElementById('res1X2').textContent = pick1X2;
-      document.getElementById('resDC').textContent = pickDC;
-      document.getElementById('resOU').textContent = pickOU;
-      document.getElementById('resBTTS').textContent = pickBTTS;
-      document.getElementById('resHDP').textContent = hdp;
-      document.getElementById('resBet').textContent = `${reward} / ${punish}`;
-      document.getElementById('resultSection').classList.remove('hidden');
-
-      lastSummary = `⚽ *Tebak Skor Live*
-${h} vs ${a}
-Prediksi Skor: *${gH} - ${gA}*
-1X2: ${pick1X2}
-O/U 2.5: ${pickOU}
-BTTS: ${pickBTTS}
-HDP: ${hdp}
-Tantangan: Menang (${reward}) | Kalah (${punish})`;
-    };
-
-    document.getElementById('copyBtn').onclick = () => {
-      navigator.clipboard.writeText(lastSummary);
-      alert('Ringkasan disalin! Tinggal tempel ke WhatsApp.');
     };
   </script>
 </body>
