@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tebak Skor Live & Pasaran Bola</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen font-sans">
+  <div class="max-w-3xl mx-auto p-4 sm:p-6 space-y-6">
+    <!-- Header -->
+    <header class="border-b border-slate-800 pb-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+      <div>
+        <h1 class="text-2xl font-bold text-emerald-400 tracking-tight">Tebak Skor Live</h1>
+        <p class="text-xs text-slate-400">Terhubung ke Football-Data.org • Rating dihitung dari klasemen asli</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <select id="leagueSelect" class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 focus:outline-none focus:border-emerald-500">
+          <option value="PL">Premier League (Inggris)</option>
+          <option value="PD">La Liga (Spanyol)</option>
+          <option value="SA">Serie A (Italia)</option>
+          <option value="BL1">Bundesliga (Jerman)</option>
+          <option value="FL1">Ligue 1 (Prancis)</option>
+          <option value="CL">UEFA Champions League</option>
+        </select>
+        <button id="loadBtn" class="bg-emerald-500 hover:bg-emerald-600 text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm transition">
+          Muat Data
+        </button>
+      </div>
+    </header>
+
+    <!-- Status -->
+    <div id="statusBox" class="hidden text-xs px-3 py-2 rounded-lg border"></div>
+
+    <!-- Pilih Jadwal Laga Live -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-3">
+      <h2 class="text-sm font-semibold text-slate-200">1. Pilih Jadwal Pertandingan Mendatang</h2>
+      <div id="matchesList" class="grid gap-2 max-h-60 overflow-y-auto pr-1 text-sm">
+        <p class="text-slate-500 text-xs">Klik "Muat Data" untuk menarik jadwal & klasemen terbaru dari API.</p>
+      </div>
+    </section>
+
+    <!-- Parameter & Tantangan -->
+    <section class="bg-slate-900/70 border border-slate-800 rounded-xl p-4 space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="space-y-1">
+          <label class="text-xs text-slate-400">Tim Kandang (Home)</label>
+          <input id="homeName" type="text" placeholder="Nama Tim Home" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <div class="flex justify-between text-xs text-slate-400 pt-1">
+            <span>Rating (Live/Manual):</span>
+            <span id="homeRatingVal" class="text-emerald-400 font-bold">75</span>
+          </div>
+          <input id="homeRating" type="range" min="40" max="99" value="75" class="w-full accent-emerald-500" />
+        </div>
+        <div class="space-y-1">
+          <label class="text-xs text-slate-400">Tim Tandang (Away)</label>
+          <input id="awayName" type="text" placeholder="Nama Tim Away" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm" />
+          <div class="flex justify-between text-xs text-slate-400 pt-1">
+            <span>Rating (Live/Manual):</span>
+            <span id="awayRatingVal" class="text-emerald-400 font-bold">75</span>
+          </div>
+          <input id="awayRating" type="range" min="40" max="99" value="75" class="w-full accent-emerald-500" />
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-800">
+        <div>
+          <label class="text-xs text-slate-400">Hadiah (Menang)</label>
+          <input id="rewardInput" type="text" value="Dapat Makan" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mt-1" />
+        </div>
+        <div>
+          <label class="text-xs text-slate-400">Hukuman (Kalah)</label>
+          <input id="punishInput" type="text" value="Lari ke Belakang" class="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-sm mt-1" />
+        </div>
+      </div>
+
+      <button id="predictBtn" class="w-full bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold py-2.5 rounded-lg text-sm transition">
+        Generate Analisis & Pasaran Bola
+      </button>
+    </section>
+
+    <!-- Hasil Prediksi -->
+    <section id="resultSection" class="hidden bg-slate-900 border border-emerald-500/40 rounded-xl p-5 space-y-4">
+      <div class="text-center space-y-1">
+        <p id="resTitle" class="text-xs uppercase tracking-wider text-slate-400"></p>
+        <div id="resScore" class="text-4xl font-extrabold text-emerald-400 tracking-widest">0 - 0</div>
+        <p id="resNote" class="text-xs text-slate-400"></p>
+      </div>
+
+      <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs">
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+          <p class="text-slate-400">1X2 Terbaik</p>
+          <p id="res1X2" class="font-bold text-slate-100 mt-0.5">-</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+          <p class="text-slate-400">Double Chance</p>
+          <p id="resDC" class="font-bold text-slate-100 mt-0.5">-</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+          <p class="text-slate-400">Over/Under 2.5</p>
+          <p id="resOU" class="font-bold text-slate-100 mt-0.5">-</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+          <p class="text-slate-400">BTTS</p>
+          <p id="resBTTS" class="font-bold text-slate-100 mt-0.5">-</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+          <p class="text-slate-400">Asian Handicap</p>
+          <p id="resHDP" class="font-bold text-slate-100 mt-0.5">-</p>
+        </div>
+        <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+          <p class="text-slate-400">Tantangan</p>
+          <p id="resBet" class="font-bold text-emerald-400 mt-0.5">-</p>
+        </div>
+      </div>
+
+      <button id="copyBtn" class="w-full bg-slate-800 hover:bg-slate-700 text-slate-100 font-medium py-2 rounded-lg text-xs transition">
+        Salin Ringkasan ke WhatsApp
+      </button>
+    </section>
+  </div>
+
+  <script>
+    let standingsMap = {};
+
+    const statusBox = document.getElementById('statusBox');
+    const matchesList = document.getElementById('matchesList');
+    const homeName = document.getElementById('homeName');
+    const awayName = document.getElementById('awayName');
+    const homeRating = document.getElementById('homeRating');
+    const awayRating = document.getElementById('awayRating');
+    const homeRatingVal = document.getElementById('homeRatingVal');
+    const awayRatingVal = document.getElementById('awayRatingVal');
+
+    homeRating.oninput = () => homeRatingVal.textContent = homeRating.value;
+    awayRating.oninput = () => awayRatingVal.textContent = awayRating.value;
+
+    function showStatus(msg, isError = false) {
+      statusBox.textContent = msg;
+      statusBox.className = `text-xs px-3 py-2 rounded-lg border ${
+        isError ? 'bg-red-950/60 border-red-800 text-red-300' : 'bg-emerald-950/50 border-emerald-800 text-emerald-300'
+      }`;
+    }
+
+    // Hitung rating 50-95 berdasarkan PPG (Points Per Game) & selisih gol klasemen
+    function calcTeamRating(entry) {
+      if (!entry || !entry.playedGames) return 75;
+      const ppg = entry.points / entry.playedGames; // 0..3
+      const gdPerGame = entry.goalDifference / entry.playedGames;
+      const raw = 58 + (ppg * 10) + (gdPerGame * 3);
+      return Math.max(45, Math.min(96, Math.round(raw)));
+    }
+
+    document.getElementById('loadBtn').onclick = async () => {
+      const code = document.getElementById('leagueSelect').value;
+      showStatus(`Memuat klasemen & jadwal ${code}...`);
+      matchesList.innerHTML = '<p class="text-slate-400 text-xs">Mengambil data...</p>';
+
+      try {
+        const [stRes, mtRes] = await Promise.all([
+          fetch(`/api/football?endpoint=competitions/${code}/standings`),
+          fetch(`/api/football?endpoint=competitions/${code}/matches&status=SCHEDULED`)
+        ]);
+
+        if (!stRes.ok || !mtRes.ok) throw new Error('Gagal menarik data dari proxy API.');
+        const stData = await stRes.json();
+        const mtData = await mtRes.json();
+
+        standingsMap = {};
+        const table = stData.standings?.[0]?.table || [];
+        table.forEach(row => {
+          standingsMap[row.team.id] = {
+            rating: calcTeamRating(row),
+            form: row.form || '-',
+            pos: row.position,
+            pts: row.points
+          };
+        });
+
+        const matches = (mtData.matches || []).slice(0, 15);
+        if (matches.length === 0) {
+          matchesList.innerHTML = '<p class="text-slate-400 text-xs">Tidak ada jadwal terjadwal saat ini.</p>';
+          showStatus('Klasemen dimuat, tapi belum ada jadwal SCHEDULED untuk liga ini.');
+          return;
+        }
+
+        matchesList.innerHTML = '';
+        matches.forEach(m => {
+          const dt = new Date(m.utcDate).toLocaleString('id-ID', {
+            day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit'
+          });
+          const btn = document.createElement('button');
+          btn.className = 'w-full text-left bg-slate-950 hover:bg-slate-800 border border-slate-800 rounded-lg p-2.5 flex justify-between items-center transition';
+          btn.innerHTML = `
+            <div>
+              <span class="font-semibold text-slate-100">${m.homeTeam.shortName || m.homeTeam.name}</span>
+              <span class="text-slate-500 mx-1">vs</span>
+              <span class="font-semibold text-slate-100">${m.awayTeam.shortName || m.awayTeam.name}</span>
+            </div>
+            <span class="text-xs text-slate-400">${dt}</span>
+          `;
+          btn.onclick = () => {
+            homeName.value = m.homeTeam.shortName || m.homeTeam.name;
+            awayName.value = m.awayTeam.shortName || m.awayTeam.name;
+            const hInfo = standingsMap[m.homeTeam.id];
+            const aInfo = standingsMap[m.awayTeam.id];
+            homeRating.value = hInfo ? hInfo.rating : 75;
+            awayRating.value = aInfo ? aInfo.rating : 75;
+            homeRatingVal.textContent = homeRating.value;
+            awayRatingVal.textContent = awayRating.value;
+            showStatus(`Dipilih: ${homeName.value} (Pos #${hInfo?.pos || '-'}, Rating ${homeRating.value}) vs ${awayName.value} (Pos #${aInfo?.pos || '-'}, Rating ${awayRating.value})`);
+          };
+          matchesList.appendChild(btn);
+        });
+
+        showStatus(`Berhasil memuat ${matches.length} pertandingan mendatang dari ${code}.`);
+      } catch (err) {
+        showStatus(`Error: ${err.message}. Pastikan sudah deploy di Vercel & set FOOTBALL_DATA_API_KEY.`, true);
+      }
+    };
+
+    function poisson(lambda) {
+      let L = Math.exp(-lambda), p = 1.0, k = 0;
+      do { k++; p *= Math.random(); } while (p > L);
+      return k - 1;
+    }
+
+    let lastSummary = '';
+
+    document.getElementById('predictBtn').onclick = () => {
+      const h = homeName.value.trim() || 'Tim A';
+      const a = awayName.value.trim() || 'Tim B';
+      const rH = Number(homeRating.value) + 3; // Home advantage
+      const rA = Number(awayRating.value);
+
+      const lambdaH = Math.max(0.4, 1.35 + (rH - rA) * 0.045);
+      const lambdaA = Math.max(0.3, 1.15 + (rA - rH) * 0.045);
+
+      const gH = Math.min(5, poisson(lambdaH));
+      const gA = Math.min(5, poisson(lambdaA));
+      const total = gH + gA;
+
+      const pick1X2 = gH > gA ? `1 (${h})` : gH < gA ? `2 (${a})` : 'X (Seri)';
+      const pickDC = rH >= rA + 3 ? '1X' : rA >= rH + 3 ? 'X2' : '12';
+      const pickOU = total >= 3 ? 'Over 2.5' : 'Under 2.5';
+      const pickBTTS = gH > 0 && gA > 0 ? 'Yes' : 'No';
+      const diff = (rH - rA) / 10;
+      const hdp = diff >= 1.2 ? `${h} -1.0` : diff >= 0.4 ? `${h} -0.5` : diff <= -1.2 ? `${a} -1.0` : diff <= -0.4 ? `${a} -0.5` : '0 (DNB)';
+
+      const reward = document.getElementById('rewardInput').value;
+      const punish = document.getElementById('punishInput').value;
+
+      document.getElementById('resTitle').textContent = `${h} vs ${a}`;
+      document.getElementById('resScore').textContent = `${gH} - ${gA}`;
+      document.getElementById('resNote').textContent = `xG Simulasi: ${lambdaH.toFixed(2)} - ${lambdaA.toFixed(2)}`;
+      document.getElementById('res1X2').textContent = pick1X2;
+      document.getElementById('resDC').textContent = pickDC;
+      document.getElementById('resOU').textContent = pickOU;
+      document.getElementById('resBTTS').textContent = pickBTTS;
+      document.getElementById('resHDP').textContent = hdp;
+      document.getElementById('resBet').textContent = `${reward} / ${punish}`;
+      document.getElementById('resultSection').classList.remove('hidden');
+
+      lastSummary = `⚽ *Tebak Skor Live*
+${h} vs ${a}
+Prediksi Skor: *${gH} - ${gA}*
+1X2: ${pick1X2}
+O/U 2.5: ${pickOU}
+BTTS: ${pickBTTS}
+HDP: ${hdp}
+Tantangan: Menang (${reward}) | Kalah (${punish})`;
+    };
+
+    document.getElementById('copyBtn').onclick = () => {
+      navigator.clipboard.writeText(lastSummary);
+      alert('Ringkasan disalin! Tinggal tempel ke WhatsApp.');
+    };
+  </script>
+</body>
+</html>
